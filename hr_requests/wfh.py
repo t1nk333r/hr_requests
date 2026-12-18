@@ -14,6 +14,11 @@ HRMS refuses Attendance for a future day, so days still to come are marked when 
 leaves it alone.
 
 Cancelling the request cancels the Attendance it made and turns the Absent ones it changed back.
+
+With Basma on the site, an Absent day it flagged One Punch (only a clock in or only a clock out)
+loses the flag when it becomes Work From Home, as Basma clears it for an approved Attendance Request;
+otherwise Basma would still ask the employee to justify that day. Cancelling sets it again by Basma's
+own rule. Changing the status with set_value skips Attendance validate, where Basma sets the flag.
 """
 
 import frappe
@@ -32,6 +37,8 @@ OWN_ALLOWANCE_FIELD = "hr_wfh_own_allowance"
 ALLOWANCE_FIELD = "hr_wfh_days_per_month"
 # How far back mark_due looks for days it could not mark yet (e.g. the scheduler was off).
 RESYNC_DAYS = 7
+# Basma's One Punch flag on Attendance (basma.attendance.FIELD), when Basma is installed.
+ONE_PUNCH_FIELD = "zk_one_punch"
 
 CUSTOM_FIELDS = {
 	"Attendance": [
@@ -113,7 +120,10 @@ def mark_day(doc, day):
 	if rows:
 		for r in rows:
 			if r.status == "Absent":
-				frappe.db.set_value("Attendance", r.name, {"status": STATUS, REQUEST_FIELD: doc.name, PREVIOUS_FIELD: r.status})
+				values = {"status": STATUS, REQUEST_FIELD: doc.name, PREVIOUS_FIELD: r.status}
+				if has_one_punch_field():
+					values[ONE_PUNCH_FIELD] = 0
+				frappe.db.set_value("Attendance", r.name, values)
 		return
 	attendance = frappe.get_doc(
 		{
@@ -139,10 +149,27 @@ def unmark(doc):
 		if row.get(PREVIOUS_FIELD):
 			frappe.db.set_value("Attendance", row.name, {"status": row.get(PREVIOUS_FIELD), REQUEST_FIELD: None,
 				PREVIOUS_FIELD: None})  # fmt: skip
+			restore_one_punch(row.name)
 		else:
 			attendance = frappe.get_doc("Attendance", row.name)
 			attendance.flags.ignore_permissions = True
 			attendance.cancel()
+
+
+def has_one_punch_field() -> bool:
+	return frappe.get_meta("Attendance").has_field(ONE_PUNCH_FIELD)
+
+
+def restore_one_punch(attendance):
+	"""The day is Absent again: Basma's One Punch flag as Basma would set it (basma.attendance.one_punch)."""
+	if not has_one_punch_field():
+		return
+	try:
+		from basma.attendance import one_punch
+	except ImportError:
+		return
+	doc = frappe.get_doc("Attendance", attendance)
+	frappe.db.set_value("Attendance", attendance, ONE_PUNCH_FIELD, 1 if one_punch(doc) else 0)
 
 
 def mark_due():

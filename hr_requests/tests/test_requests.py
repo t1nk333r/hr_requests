@@ -223,6 +223,23 @@ class TestRequests(FrappeTestCase):
 		self.assertEqual(frappe.db.get_value("Attendance", absent.name, ["status", "docstatus"]), ("Absent", 1))
 		self.assertFalse(frappe.db.count("Attendance", {wfh.REQUEST_FIELD: doc.name, "docstatus": 1}))
 
+	def test_basma_one_punch_cleared_and_restored(self):
+		if not wfh.has_one_punch_field():
+			self.skipTest("Basma is not installed (no One Punch flag on Attendance)")
+		yesterday = add_days(today(), -1)
+		absent = frappe.get_doc({"doctype": "Attendance", "employee": self.employee, "attendance_date": yesterday,
+			"status": "Absent", "company": COMPANY, "in_time": f"{yesterday} 08:00:00"}).insert()  # fmt: skip
+		absent.submit()
+		self.assertEqual(frappe.db.get_value("Attendance", absent.name, wfh.ONE_PUNCH_FIELD), 1)  # Basma's flag
+		doc = self.work_from_home(yesterday)
+		doc = self.act(self.act(doc, approval.SEND, EMPLOYEE_USER), approval.APPROVE, MANAGER_USER)
+		self.assertEqual(frappe.db.get_value("Attendance", absent.name, ["status", wfh.ONE_PUNCH_FIELD]),
+			(wfh.STATUS, 0))  # fmt: skip
+		doc.reload()
+		doc.cancel()
+		self.assertEqual(frappe.db.get_value("Attendance", absent.name, ["status", wfh.ONE_PUNCH_FIELD]),
+			("Absent", 1))  # fmt: skip
+
 	def test_wfh_overlap_and_month_limit(self):
 		day = getdate(today())
 		self.work_from_home(day)

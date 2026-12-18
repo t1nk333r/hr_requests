@@ -2,3 +2,4 @@
 
 [post_model_sync]
 hr_requests.patches.update_approval_workflows
+hr_requests.patches.clear_one_punch_on_wfh_days
