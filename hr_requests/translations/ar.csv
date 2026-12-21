@@ -37,7 +37,7 @@ Your approved request was cancelled: {0},تم إلغاء طلبك الموافق
 overtime on {0} ({1} h),عمل إضافي بتاريخ {0} ({1} ساعة)
 work from home on {0},عمل عن بعد بتاريخ {0}
 This request was already sent. Only HR can change it now.,سبق إرسال هذا الطلب. لا يمكن تعديله الآن إلا من قِبل الموارد البشرية.
-From Time and To Time are the same.,وقت البداية ووقت النهاية متساويان.
+From Time and To Time are the same.,الوقت في حقلي «من الساعة» و«إلى الساعة» متطابق.
 At most {0} hours of overtime can be asked for in one request.,الحد الأقصى للعمل الإضافي في الطلب الواحد {0} ساعة.
 Overtime can be asked for up to {0} days back. Ask HR for an older day.,يمكن طلب العمل الإضافي بأثر رجعي حتى {0} يوم. للأيام الأقدم تواصل مع الموارد البشرية.
 {0} already asks for overtime at this time.,سبق طلب العمل الإضافي للفترة نفسها ({0}).
